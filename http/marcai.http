@@ -1,0 +1,70 @@
+### Arquivo do IntelliJ HTTP Client: clique no ▶ ao lado de cada requisição.
+### Ordem sugerida: 1 cadastro -> 2 login -> 3 criar serviço -> 4 horários -> 5 agendar -> 6 agenda do dono
+
+@host = http://localhost:8080
+@slug = cole-aqui-o-slug-do-seu-negocio
+
+### 1) Cadastro (cria o estabelecimento + usuário dono e já devolve o token)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "businessName": "Barbearia do Matheus",
+  "name": "Matheus",
+  "email": "matheus@exemplo.com",
+  "password": "uma-senha-bem-forte-123"
+}
+
+### 2) Login (guarda o token automaticamente)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "matheus@exemplo.com",
+  "password": "uma-senha-bem-forte-123"
+}
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### Quem sou eu (mostra o slug)
+GET {{host}}/api/me
+Authorization: Bearer {{token}}
+
+### 3) Criar serviço (30 min, R$ 50,00)
+POST {{host}}/api/services
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Corte de cabelo",
+  "description": "Corte masculino",
+  "durationMinutes": 30,
+  "priceCents": 5000
+}
+
+### Listar serviços (copie o id para as próximas chamadas)
+GET {{host}}/api/services
+Authorization: Bearer {{token}}
+
+### 4) PÚBLICO - horários livres de um dia (troque serviceId e a data)
+GET {{host}}/api/public/{{slug}}/availability?serviceId=COLE-O-ID&date=2030-01-07
+
+### 5) PÚBLICO - cliente agenda (use um horário devolvido acima)
+POST {{host}}/api/public/{{slug}}/appointments
+Content-Type: application/json
+
+{
+  "serviceId": "COLE-O-ID",
+  "startsAt": "2030-01-07T12:00:00Z",
+  "customerName": "João Cliente",
+  "customerEmail": "joao@exemplo.com",
+  "customerPhone": "+5511999999999"
+}
+
+### 6) Agenda do dono
+GET {{host}}/api/appointments?from=2030-01-01&to=2030-01-31
+Authorization: Bearer {{token}}
+
+### Pagamento: gera o link do Stripe Checkout
+POST {{host}}/api/billing/checkout
+Authorization: Bearer {{token}}

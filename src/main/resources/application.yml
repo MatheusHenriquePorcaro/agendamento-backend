@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: marcai
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/marcai}
+    username: ${DB_USER:marcai}
+    password: ${DB_PASSWORD:marcai_dev}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # o schema é do Flyway; o Hibernate só confere
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: native   # só confie nisso atrás de um proxy/balanceador seu
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+    ttl-minutes: 60
+  cors-origins: ${CORS_ORIGINS:http://localhost:3000}
+  base-url: ${APP_BASE_URL:http://localhost:3000}
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+    price-id: ${STRIPE_PRICE_ID:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+  mail:
+    api-key: ${RESEND_API_KEY:}          # vazio = e-mails só aparecem no log (modo desenvolvimento)
+    from: ${MAIL_FROM:Agendamento <onboarding@resend.dev>}

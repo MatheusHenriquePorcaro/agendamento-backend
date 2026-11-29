@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Compilar e testar
+        run: mvn -B verify
+      - name: Verificar vulnerabilidades em dependências
+        run: mvn -B org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=9 -DnvdApiDelay=8000
+        continue-on-error: true   # troque para false quando configurar NVD_API_KEY
