@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests
 
 # ---- Etapa 2: imagem final, pequena e sem ferramentas de build ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 1001 --no-create-home app
 WORKDIR /app
 COPY --from=build /src/target/*.jar app.jar
