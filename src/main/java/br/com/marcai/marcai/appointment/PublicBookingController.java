@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -31,14 +32,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicBookingController {
 
     public record PublicTenantResponse(String name, String slug, String timezone,
-                                       LocalTime openingTime, LocalTime closingTime) {}
+                                       LocalTime openingTime, LocalTime closingTime, List<Integer> workingDays) {}
 
     public record PublicProfessional(UUID id, String name) {}
 
     public record AvailabilityResponse(LocalDate date, String timezone, List<Instant> slots) {}
 
     /** Resposta mínima: não devolve dados de outros clientes. */
-    public record BookingConfirmation(UUID id, Instant startsAt, Instant endsAt) {}
+    public record BookingConfirmation(UUID id, Instant startsAt, Instant endsAt, String professionalName) {}
 
     private final TenantService tenants;
     private final ServiceItemRepository services;
@@ -59,8 +60,9 @@ public class PublicBookingController {
     @GetMapping
     public PublicTenantResponse info(@PathVariable String slug) {
         Tenant t = tenants.bySlug(slug);
+        List<Integer> days = Arrays.stream(t.getWorkingDays().split(",")).map(Integer::parseInt).toList();
         return new PublicTenantResponse(t.getName(), t.getSlug(), t.getTimezone(),
-                t.getOpeningTime(), t.getClosingTime());
+                t.getOpeningTime(), t.getClosingTime(), days);
     }
 
     @GetMapping("/services")
@@ -100,6 +102,7 @@ public class PublicBookingController {
     @ResponseStatus(HttpStatus.CREATED)
     public BookingConfirmation book(@PathVariable String slug, @Valid @RequestBody BookingRequest request) {
         Appointment a = appointments.book(tenants.bySlug(slug), request);
-        return new BookingConfirmation(a.getId(), a.getStartsAt(), a.getEndsAt());
+        String professionalName = professionals.findById(a.getProfessionalId()).map(Professional::getName).orElse(null);
+        return new BookingConfirmation(a.getId(), a.getStartsAt(), a.getEndsAt(), professionalName);
     }
 }
